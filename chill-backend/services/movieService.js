@@ -1,10 +1,66 @@
 import pool from "../config/db.js";
 
 // 1. SELECT: mengambil semua film
-export async function getAllMovies() {
-  const [rows] = await pool.query(
-    "SELECT * FROM movies ORDER BY id DESC"
-  );
+export async function getAllMovies(queryParams = {}) {
+  const {
+    rating,
+    release_date,
+    search,
+    sortBy = "id",
+    order = "DESC",
+  } = queryParams;
+
+  // Menampung kondisi WHERE
+  const conditions = [];
+  const values = [];
+
+  // FILTER berdasarkan rating
+  if (rating) {
+    conditions.push("rating = ?");
+    values.push(rating);
+  }
+
+  // FILTER berdasarkan tanggal rilis
+  if (release_date) {
+    conditions.push("release_date = ?");
+    values.push(release_date);
+  }
+
+  // SEARCH berdasarkan judul film
+  if (search) {
+    conditions.push("title LIKE ?");
+    values.push(`%${search}%`);
+  }
+
+  // Membuat WHERE jika ada filter atau search
+  const whereClause =
+    conditions.length > 0
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+  // SORT: hanya izinkan kolom tertentu
+  const allowedSortFields = [
+    "id",
+    "title",
+    "release_date",
+    "rating",
+  ];
+
+  const safeSortBy = allowedSortFields.includes(sortBy)
+    ? sortBy
+    : "id";
+
+  // SORT: hanya ASC atau DESC
+  const safeOrder =
+    order.toUpperCase() === "ASC" ? "ASC" : "DESC";
+
+  const sql = `
+    SELECT * FROM movies
+    ${whereClause}
+    ORDER BY \`${safeSortBy}\` ${safeOrder}
+  `;
+
+  const [rows] = await pool.execute(sql, values);
 
   return rows;
 }
@@ -39,7 +95,11 @@ export async function createMovie(movie) {
 }
 
 // 4. UPDATE: mengubah film berdasarkan ID
-export async function updateMovie(id, movie) {
+export async function updateMovie(id, movie = {}) {
+  if (!movie || typeof movie !== "object") {
+    movie = {};
+  }
+
   const allowedFields = [
     "title",
     "poster_path",
