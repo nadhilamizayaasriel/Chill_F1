@@ -1,9 +1,11 @@
 import {
-  getUsers,
-  addUser,
-  deleteUser,
   updateUser,
 } from "../services/api/userApi";
+import {
+  deleteAccountWithBackend,
+  loginWithBackend,
+  registerWithBackend,
+} from "../services/api/authApi";
 
 const CURRENT_USER_KEY = "chill_current_user";
 
@@ -13,29 +15,7 @@ const CURRENT_USER_KEY = "chill_current_user";
 
 export async function registerUser(userData) {
   try {
-    const users = await getUsers();
-
-    // Cek username
-    const existingUser = users.find(
-      (user) => user.username === userData.username,
-    );
-
-    if (existingUser) {
-      return {
-        success: false,
-        message: "Username sudah terdaftar.",
-      };
-    }
-
-    // Buat user baru
-    const newUser = {
-      username: userData.username,
-      email: userData.email,
-      password: userData.password,
-      myList: [],
-    };
-
-    const user = await addUser(newUser);
+    const user = await registerWithBackend(userData);
 
     return {
       success: true,
@@ -46,7 +26,9 @@ export async function registerUser(userData) {
 
     return {
       success: false,
-      message: "Terjadi kesalahan saat membuat akun.",
+      message:
+        error.response?.data?.message ??
+        "Terjadi kesalahan saat membuat akun.",
     };
   }
 }
@@ -55,22 +37,9 @@ export async function registerUser(userData) {
 // LOGIN
 // =========================
 
-export async function loginUser(username, password) {
+export async function loginUser(email, password) {
   try {
-    const users = await getUsers();
-
-    const user = users.find(
-      (user) =>
-        user.username === username &&
-        user.password === password,
-    );
-
-    if (!user) {
-      return {
-        success: false,
-        message: "Username atau password salah.",
-      };
-    }
+    const user = await loginWithBackend({ email, password });
 
     localStorage.setItem(
       CURRENT_USER_KEY,
@@ -86,7 +55,9 @@ export async function loginUser(username, password) {
 
     return {
       success: false,
-      message: "Gagal menghubungkan ke server.",
+      message:
+        error.response?.data?.message ??
+        "Gagal menghubungkan ke server.",
     };
   }
 }
@@ -119,8 +90,15 @@ export async function deleteCurrentUser() {
     };
   }
 
+  if (!currentUser.token) {
+    return {
+      success: false,
+      message: "Sesi login tidak valid. Silakan login kembali.",
+    };
+  }
+
   try {
-    await deleteUser(currentUser.id);
+    await deleteAccountWithBackend(currentUser.token);
 
     localStorage.removeItem(CURRENT_USER_KEY);
 
@@ -132,7 +110,9 @@ export async function deleteCurrentUser() {
 
     return {
       success: false,
-      message: "Gagal menghapus akun.",
+      message:
+        error.response?.data?.message ??
+        "Gagal menghapus akun.",
     };
   }
 }

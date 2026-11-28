@@ -16,11 +16,11 @@ function Login() {
 
     const formData = new FormData(event.target);
 
-    const username = formData.get("username");
+    const email = formData.get("email");
     const password = formData.get("password");
 
     const result = await loginUser(
-      username,
+      email,
       password,
     );
 
@@ -30,8 +30,6 @@ function Login() {
     }
 
     alert("Login berhasil!");
-
-    console.log("User yang login:", result.user);
 
     navigate("/");
   }
@@ -48,9 +46,10 @@ function Login() {
 
         <form onSubmit={handleSubmit}>
           <InputField
-            label="Username"
-            placeholder="Masukkan username"
-            name="username"
+            label="Email"
+            placeholder="Masukkan email"
+            name="email"
+            type="email"
           />
 
           <PasswordField

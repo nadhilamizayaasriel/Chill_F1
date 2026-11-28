@@ -1,15 +1,20 @@
 import React from "react";
 import "../css/inputfield.css";
 
-function InputField({ label, placeholder }) {
+function InputField({
+  label,
+  placeholder,
+  name = "username",
+  type = "text",
+}) {
   return (
     <div className="input-field">
       <label>{label}</label>
 
       <input
-        type="text"
+        type={type}
         placeholder={placeholder}
-        name="username"
+        name={name}
         required
       />
     </div>

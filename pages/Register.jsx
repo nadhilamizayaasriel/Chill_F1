@@ -8,18 +8,15 @@ import "../css/register.css";
 
 import { registerUser } from "../utils/auth";
 
-import { useDispatch } from "react-redux";
-import { addUser } from "../store/redux/reducer";
-
 function Register() {
-  const dispatch = useDispatch();
-
   async function handleSubmit(event) {
     event.preventDefault();
 
     const formData = new FormData(event.target);
 
+    const fullname = formData.get("fullname");
     const username = formData.get("username");
+    const email = formData.get("email");
     const password = formData.get("password");
     const confirmPassword =
       formData.get("confirmPassword");
@@ -30,8 +27,9 @@ function Register() {
     }
 
     const result = await registerUser({
+      fullname,
       username,
-      email: "",
+      email,
       password,
     });
 
@@ -40,16 +38,8 @@ function Register() {
       return;
     }
 
-    // Tambahkan user ke Redux
-    dispatch(addUser(result.user));
-
     alert(
-      "Akun berhasil dibuat! Silakan Login.",
-    );
-
-    console.log(
-      "User berhasil dibuat:",
-      result.user,
+      "Pendaftaran berhasil! Silakan verifikasi email sebelum login.",
     );
   }
 
@@ -65,9 +55,22 @@ function Register() {
 
         <form onSubmit={handleSubmit}>
           <InputField
+            label="Nama Lengkap"
+            placeholder="Masukkan nama lengkap"
+            name="fullname"
+          />
+
+          <InputField
             label="Username"
             placeholder="Masukkan username"
             name="username"
+          />
+
+          <InputField
+            label="Email"
+            placeholder="Masukkan email"
+            name="email"
+            type="email"
           />
 
           <PasswordField

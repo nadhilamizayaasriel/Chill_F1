@@ -3,7 +3,9 @@ import {
   registerUser,
   loginUser,
   verifyEmail,
+  deleteAccount,
 } from "../services/authService.js";
+import authMiddleware from "../services/authMiddleware.js";
 
 const router = Router();
 
@@ -32,6 +34,12 @@ router.post("/register", async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
+    if (error.code === "EMAIL_SEND_FAILED") {
+      return res.status(502).json({
+        message: "Email verifikasi gagal dikirim. Silakan coba daftar lagi.",
+      });
+    }
 
     // Username atau email sudah digunakan
     if (error.code === "ER_DUP_ENTRY") {
@@ -64,6 +72,12 @@ router.post("/login", async (req, res) => {
       });
     }
 
+    if (!user.emailVerified) {
+      return res.status(403).json({
+        message: "Verifikasi email kamu sebelum login.",
+      });
+    }
+
     return res.status(200).json({
       message: "Login berhasil.",
       data: user,
@@ -73,6 +87,28 @@ router.post("/login", async (req, res) => {
 
     return res.status(500).json({
       message: "Login gagal.",
+    });
+  }
+});
+
+router.delete("/me", authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const deleted = await deleteAccount(req.user.id);
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: "Akun tidak ditemukan.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Akun berhasil dihapus.",
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Gagal menghapus akun.",
     });
   }
 });

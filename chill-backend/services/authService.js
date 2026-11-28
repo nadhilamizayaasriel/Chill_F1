@@ -18,8 +18,8 @@ export async function registerUser(user) {
     // Simpan user dan token ke database
     const [result] = await pool.execute(
         `INSERT INTO users
-      (fullname, username, password, email, verification_token)
-     VALUES (?, ?, ?, ?, ?)`,
+      (fullname, username, password, email, verification_token, email_verified)
+     VALUES (?, ?, ?, ?, ?, FALSE)`,
         [
             fullname,
             username,
@@ -36,6 +36,16 @@ export async function registerUser(user) {
         console.log("Email verifikasi berhasil dikirim");
     } catch (error) {
         console.error("Email gagal dikirim:", error.message);
+        await pool.execute(
+            "DELETE FROM users WHERE id = ?",
+            [result.insertId]
+        );
+
+        const registrationError = new Error(
+            "Email verifikasi gagal dikirim."
+        );
+        registrationError.code = "EMAIL_SEND_FAILED";
+        throw registrationError;
     }
 
     return {
@@ -72,6 +82,10 @@ export async function loginUser(email, password) {
         return null;
     }
 
+    if (!user.email_verified) {
+        return { emailVerified: false };
+    }
+
     // Buat JWT
     const token = jwt.sign(
         {
@@ -89,6 +103,7 @@ export async function loginUser(email, password) {
         fullname: user.fullname,
         username: user.username,
         email: user.email,
+        emailVerified: true,
         token,
     };
 }
@@ -114,4 +129,13 @@ export async function verifyEmail(token) {
     );
 
     return true;
+}
+
+export async function deleteAccount(userId) {
+    const [result] = await pool.execute(
+        "DELETE FROM users WHERE id = ?",
+        [userId]
+    );
+
+    return result.affectedRows > 0;
 }
